@@ -526,7 +526,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
   function syncBoothHeight(){
     if(boothCards.length){
-      if(!boothAreaHeight) boothAreaHeight = 675;
+      boothAreaHeight = window.innerWidth < 720 ? 520 : 675;
       if(!boothAreaHeight) return;
       boothCards.forEach(function(card){
         var widget = card.querySelector('.twitter-tweet-rendered');
