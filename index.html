@@ -169,6 +169,7 @@ section.blk{background:var(--surface);border:1px solid var(--card-line);border-r
 .booth-dot{width:12px;height:12px;padding:0;border:0;border-radius:50%;background:var(--muted);opacity:.35;cursor:pointer}
 .booth-dot[aria-current="true"]{width:18px;height:18px;background:var(--accent-strong);opacity:1}
 .booth-count{margin:12px 0 0;text-align:center;color:var(--muted);font-family:var(--f-num);font-size:16px;letter-spacing:.08em}
+.booth-empty{margin:28px 0;text-align:center;font-weight:700;line-height:1.9}
 @media (prefers-reduced-motion:reduce){.booth-stage,.card.booth{transition:none}}
 .c1{--img:radial-gradient(60% 70% at 30% 60%,#6a6a6a,transparent 70%),linear-gradient(135deg,#3a3a3a,#141414)}
 .c2{--img:radial-gradient(60% 70% at 70% 55%,#7a7a7a,transparent 70%),linear-gradient(135deg,#2e2e2e,#101010)}
@@ -596,6 +597,7 @@ html{scroll-behavior:smooth}
       <div class="booth-pagination" id="boothPagination" role="group" aria-label="出展ブースを選択"></div>
       <p class="booth-count" id="boothCount" aria-live="polite"></p>
     </div>
+    <p class="booth-empty" id="boothEmpty" hidden>Xにて順次公開予定です。<br>情報公開までお待ちください。</p>
   </section>
 
   <!-- ギャラリー -->
@@ -668,18 +670,13 @@ html{scroll-behavior:smooth}
     date: '2027-01-31',
     venue: '国立オリンピック記念青少年総合センター 国際交流棟 レセプションホール',
     game: '大乱闘スマッシュブラザーズ SPECIAL',
-    players: '300',
+    players: '320',
     startggUrl: 'https://www.start.gg/tournament/shibuya-dairan-third-strike/details'
   };
 
   // 出展ブースに表示するXポストのURL一覧
   var boothPosts = [
     // ここにXポストのURLを追加（最終ポスト以外は末尾にカンマ）
-    'https://x.com/ShibuyaDairan/status/2104900146593165591',
-    'https://x.com/ShibuyaDairan/status/2107767558862733431',
-    'https://x.com/ShibuyaDairan/status/2108133735942263169',
-    'https://x.com/ShibuyaDairan/status/2111084779521368135',
-    'https://x.com/ShibuyaDairan/status/2111356752994402557'
   ];
 
   // ギャラリーに表示する一覧
@@ -720,7 +717,7 @@ html{scroll-behavior:smooth}
   var newsItems = [
     // お知らせの内容はここを編集
     {
-      publishedDate: '2026-12-02',
+      publishedDate: '2026-12-12',
       eventDate: '2027-01-31',
       url: 'news/shibuyadairan_01_news_03_strike.html',
       title: '「渋谷大乱 第三陣/SHIBUYA DAIRAN -Third Strike-」開催のお知らせ'
@@ -772,8 +769,16 @@ html{scroll-behavior:smooth}
   var boothCards = [];
   var boothIndex = 0;
   var boothAreaHeight = 0;
+  var activeBoothPosts = boothPosts.filter(function(url){
+    return typeof url === 'string' && url.trim() !== '';
+  });
+  var boothEmpty = document.getElementById('boothEmpty');
+  if(activeBoothPosts.length === 0){
+    boothCarousel.hidden = true;
+    boothEmpty.hidden = false;
+  }
 
-  boothPosts.forEach(function(url, index){
+  activeBoothPosts.forEach(function(url, index){
     var card = document.createElement('div');
     card.className = 'card booth';
     card.setAttribute('aria-hidden', 'true');
@@ -798,20 +803,15 @@ html{scroll-behavior:smooth}
 
   function syncBoothHeight(){
     if(boothCards.length){
-      var referenceCard = boothCards[1];
-      var referenceFrame = referenceCard && referenceCard.querySelector('iframe');
-      if(!boothAreaHeight && referenceFrame && referenceFrame.offsetHeight > 100){
-        var activeCard = boothCards[boothIndex];
-        var activeBorderHeight = parseFloat(getComputedStyle(activeCard).borderTopWidth) +
-          parseFloat(getComputedStyle(activeCard).borderBottomWidth);
-        boothAreaHeight = referenceFrame.offsetHeight + activeBorderHeight;
-      }
+      if(!boothAreaHeight) boothAreaHeight = 675;
       if(!boothAreaHeight) return;
 
       boothCards.forEach(function(card){
         var widget = card.querySelector('.twitter-tweet-rendered');
-        var naturalHeight = widget
-          ? widget.offsetHeight + parseFloat(getComputedStyle(card).borderTopWidth) + parseFloat(getComputedStyle(card).borderBottomWidth)
+        var frame = widget && widget.querySelector('iframe');
+        var renderedHeight = frame ? frame.offsetHeight : (widget ? widget.offsetHeight : 0);
+        var naturalHeight = renderedHeight > 100
+          ? renderedHeight + parseFloat(getComputedStyle(card).borderTopWidth) + parseFloat(getComputedStyle(card).borderBottomWidth)
           : boothAreaHeight;
         var cardHeight = Math.min(naturalHeight, boothAreaHeight);
         card.style.height = cardHeight + 'px';
@@ -871,7 +871,7 @@ html{scroll-behavior:smooth}
       window.addEventListener('load', syncBoothArrowPosition);
       window.addEventListener('resize', syncBoothArrowPosition);
     }
-  }else{
+  }else if(activeBoothPosts.length > 0){
     boothCarousel.hidden = true;
   }
   var casterList = document.getElementById('casterList');
